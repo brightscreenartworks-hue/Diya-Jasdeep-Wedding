@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>RSVP Admin — Diya & Jasdeep</title>
+<meta name="description" content="Private RSVP dashboard for Diya &amp; Jasdeep's wedding.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Diya &amp; Jasdeep">
+<meta property="og:url" content="https://diyajasdeepwedding.vercel.app/admin/">
+<meta property="og:title" content="Diya and Jasdeep — Admin Panel">
+<meta property="og:description" content="Private RSVP dashboard · bride side and groom side">
+<meta property="og:image" content="https://diyajasdeepwedding.vercel.app/images/admin-preview.jpg">
+<meta property="og:image:secure_url" content="https://diyajasdeepwedding.vercel.app/images/admin-preview.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Diya and Jasdeep — Admin Panel">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://diyajasdeepwedding.vercel.app/images/admin-preview.jpg">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Montserrat:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+@font-face{font-family:'Bakelony';src:url(/fonts/bakelony.woff) format('woff');font-display:swap}
+@font-face{font-family:'Andrade Pro';src:url(/fonts/andrade-pro-bold.woff) format('woff');font-weight:700;font-display:swap}
+:root{--green:#38543d;--green-d:#2b4230;--cream:#faf7f2;--line:#e6e1d6;--ink:#2e3b2f;--muted:#76806f;--red:#9a3b2f;
+  --script:'Bakelony',cursive;--caps:'Andrade Pro',Georgia,serif;--serif:'Cormorant Garamond',Georgia,serif;--sans:'Montserrat',Arial,sans-serif}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--cream);color:var(--ink);font-family:var(--serif);min-height:100vh}
+button,input,select{font:inherit;color:inherit}
+.hide{display:none!important}
+
+/* login */
+.login{min-height:100vh;display:grid;place-items:center;padding:24px;background:var(--green)}
+.lcard{width:min(400px,100%);background:#fff;border-radius:16px;padding:36px 30px 30px;text-align:center;box-shadow:0 30px 60px -30px rgba(0,0,0,.5)}
+.lcard img{width:70px;margin:0 auto 10px;display:block}
+.lcard h1{font-family:var(--script);font-weight:400;font-size:44px;line-height:1.45;padding-bottom:4px;color:var(--green)}
+.lcard p.sub{font-family:var(--sans);font-size:10px;letter-spacing:.3em;text-transform:uppercase;color:var(--muted);margin:10px 0 26px}
+.f{text-align:left;margin-bottom:14px}
+.f label{display:block;font-family:var(--sans);font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.f .box{position:relative}
+.f input{width:100%;height:46px;border:1px solid var(--line);border-radius:10px;padding:0 14px;font-size:17px;background:#fcfbf8;outline:none}
+.f input:focus{border-color:var(--green);box-shadow:0 0 0 3px rgba(56,84,61,.1)}
+.eye{position:absolute;right:8px;top:8px;height:30px;padding:0 10px;border:0;background:none;font-family:var(--sans);font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);cursor:pointer}
+.btn{height:46px;border:0;border-radius:24px;background:var(--green);color:var(--cream);font-family:var(--sans);font-size:11px;font-weight:500;letter-spacing:.24em;text-transform:uppercase;cursor:pointer;padding:0 22px}
+.btn:hover{background:var(--green-d)}.btn:disabled{opacity:.6;cursor:default}
+.btn.ghost{background:none;color:var(--green);border:1px solid var(--line)}
+.btn.ghost:hover{border-color:var(--green)}
+.lcard .btn{width:100%;margin-top:8px}
+.lerr{color:var(--red);font-style:italic;font-size:16px;min-height:22px;margin-top:12px}
+
+/* dashboard */
+header{position:sticky;top:0;z-index:5;background:var(--green);color:var(--cream)}
+.hbar{max-width:1200px;margin:auto;padding:12px 20px;display:flex;align-items:center;gap:14px}
+.hbar img{width:34px}
+.hbar h1{font-family:var(--caps);font-size:18px;letter-spacing:.06em;font-weight:700}
+.live{display:flex;align-items:center;gap:8px;font-family:var(--sans);font-size:10px;letter-spacing:.16em;text-transform:uppercase;opacity:.85;margin-left:auto}
+.dot{width:8px;height:8px;border-radius:50%;background:#8fd19e;box-shadow:0 0 0 0 rgba(143,209,158,.7);animation:pulse 2s infinite}
+.dot.off{background:#d9a35b;animation:none}
+@keyframes pulse{70%{box-shadow:0 0 0 8px rgba(143,209,158,0)}100%{box-shadow:0 0 0 0 rgba(143,209,158,0)}}
+.hbar .btn{height:34px;font-size:10px;padding:0 14px;background:rgba(255,255,255,.12)}
+.hbar .btn:hover{background:rgba(255,255,255,.22)}
+main{max-width:1200px;margin:auto;padding:22px 20px 60px}
+.tabs{display:flex;gap:8px;border-bottom:1px solid var(--line);margin-bottom:22px}
+.tab{border:0;background:none;padding:12px 18px 13px;font-family:var(--sans);font-size:11px;font-weight:500;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px}
+.tab.on{color:var(--green);border-color:var(--green)}
+.tab .n{display:inline-block;min-width:22px;padding:2px 7px;margin-left:8px;border-radius:12px;background:#ece8df;color:var(--ink);font-size:10px;letter-spacing:0}
+.tab.on .n{background:var(--green);color:var(--cream)}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.card .k{font-family:var(--sans);font-size:9.5px;letter-spacing:.22em;text-transform:uppercase;color:var(--muted)}
+.card .v{font-family:var(--caps);font-weight:700;font-size:34px;line-height:1.1;margin-top:8px;color:var(--green)}
+.card .s{font-size:15px;color:var(--muted);margin-top:2px}
+.panels{display:grid;grid-template-columns:1.4fr 1fr;gap:12px;margin-top:12px}
+.panel h3{font-family:var(--sans);font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:var(--muted);font-weight:500;margin-bottom:12px}
+.bar{display:grid;grid-template-columns:140px 1fr 44px;align-items:center;gap:10px;margin:8px 0;font-size:16px}
+.bar .t{height:10px;border-radius:6px;background:#efebe3;overflow:hidden}
+.bar .t i{display:block;height:100%;background:var(--green);border-radius:6px;transition:width .6s}
+.bar b{font-family:var(--caps);text-align:right;color:var(--green)}
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:26px 0 12px}
+.tools input,.tools select{height:40px;border:1px solid var(--line);border-radius:20px;padding:0 16px;background:#fff;font-size:16px;outline:none}
+.tools input{flex:1;min-width:200px}
+.tools .btn{height:40px}
+table{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+th{font-family:var(--sans);font-size:9.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);text-align:left;font-weight:500;padding:12px 14px;background:#f7f4ee;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:12px 14px;border-bottom:1px solid #f0ece4;font-size:16px;vertical-align:top}
+tr:last-child td{border-bottom:0}
+td a{color:var(--green)}
+.pill{display:inline-block;padding:3px 10px;border-radius:12px;font-family:var(--sans);font-size:10px;letter-spacing:.1em;text-transform:uppercase;white-space:nowrap}
+.pill.yes{background:#e3ede0;color:var(--green)}.pill.no{background:#f4e4e1;color:var(--red)}
+.fns{font-size:14.5px;color:#4f5c4d;line-height:1.4}
+.msg{font-style:italic;max-width:280px;color:#4f5c4d}
+.when{white-space:nowrap;color:var(--muted);font-size:14.5px}
+tr.new td{animation:flash 2.4s ease}
+@keyframes flash{0%{background:#fff3c9}100%{background:transparent}}
+.empty{padding:40px;text-align:center;color:var(--muted);font-style:italic;background:#fff;border:1px dashed var(--line);border-radius:12px}
+.err{background:#f8e7e4;color:var(--red);border-radius:10px;padding:12px 16px;margin-bottom:16px}
+@media (max-width:860px){
+  .cards{grid-template-columns:repeat(2,1fr)}.panels{grid-template-columns:1fr}
+  .bar{grid-template-columns:110px 1fr 36px;font-size:15px}
+  table,thead,tbody,tr,td{display:block}thead{display:none}
+  table{border:0;background:none}
+  tr{background:#fff;border:1px solid var(--line);border-radius:12px;margin-bottom:10px;padding:8px 4px}
+  td{border:0;padding:5px 12px;display:grid;grid-template-columns:96px 1fr;gap:8px}
+  td::before{content:attr(data-k);font-family:var(--sans);font-size:9px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);padding-top:4px}
+  .msg{max-width:none}
+  td .pill{justify-self:start;align-self:center}
+  .hbar h1{font-size:15px}.live span.txt{display:none}
+}
+</style>
+</head>
+<body>
+
+<!-- login -->
+<section class="login" id="login">
+  <form class="lcard" id="lform" autocomplete="on">
+    <img src="/images/monogram-green-ink.png" alt="">
+    <h1>RSVP Admin</h1>
+    <p class="sub">Diya &amp; Jasdeep</p>
+    <div class="f"><label for="u">User ID</label><div class="box"><input id="u" name="username" autocomplete="username" required></div></div>
+    <div class="f"><label for="p">Password</label><div class="box"><input id="p" name="password" type="password" autocomplete="current-password" required><button type="button" class="eye" id="eye">Show</button></div></div>
+    <button class="btn" id="lbtn" type="submit">Log in</button>
+    <p class="lerr" id="lerr" role="alert"></p>
+  </form>
+</section>
+
+<!-- dashboard -->
+<div id="app" class="hide">
+  <header><div class="hbar">
+    <img src="/images/monogram-cream.png" alt="">
+    <h1>RSVP Dashboard</h1>
+    <div class="live" title="Refreshes automatically every 15 seconds"><i class="dot" id="dot"></i><span class="txt" id="upd">Live</span></div>
+    <button class="btn" id="refresh" type="button">Refresh</button>
+    <button class="btn" id="logout" type="button">Log out</button>
+  </div></header>
+  <main>
+    <div class="err hide" id="err"></div>
+    <nav class="tabs" role="tablist">
+      <button class="tab on" data-side="bride" role="tab">Bride side <span class="n" id="n-bride">0</span></button>
+      <button class="tab" data-side="groom" role="tab">Groom side <span class="n" id="n-groom">0</span></button>
+    </nav>
+    <section class="cards">
+      <div class="card"><p class="k">Responses</p><p class="v" id="c-resp">0</p><p class="s" id="c-resp-s">&nbsp;</p></div>
+      <div class="card"><p class="k">Attending guests</p><p class="v" id="c-guests">0</p><p class="s" id="c-guests-s">&nbsp;</p></div>
+      <div class="card"><p class="k">Accepted</p><p class="v" id="c-yes">0</p><p class="s">responses</p></div>
+      <div class="card"><p class="k">Declined</p><p class="v" id="c-no">0</p><p class="s">responses</p></div>
+    </section>
+    <section class="panels">
+      <div class="card panel"><h3>Guests per celebration</h3><div id="fnbars"></div></div>
+      <div class="card panel"><h3>Meal preference (guests)</h3><div id="mealbars"></div></div>
+    </section>
+    <div class="tools">
+      <input id="q" type="search" placeholder="Search name, phone or message">
+      <select id="filter"><option value="all">All responses</option><option value="yes">Attending</option><option value="no">Declined</option></select>
+      <button class="btn ghost" id="csv" type="button">Export CSV</button>
+    </div>
+    <table>
+      <thead><tr><th>Received</th><th>Name</th><th>Phone</th><th>Status</th><th>Guests</th><th>Celebrations</th><th>Meal</th><th>Message</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <p class="empty hide" id="empty">No RSVPs yet on this side.</p>
+  </main>
+</div>
+
+<script>
+const FUNCS = ['Cocktail', 'Heena Bazaar', 'Anand Karaj', 'Wedding Ceremony', 'Reception'];
+const MEALS = ['Vegetarian', 'Non-Vegetarian', 'Jain', 'Vegan'];
+const $ = id => document.getElementById(id);
+let all = [], side = 'bride', seen = null, timer = null;
+
+/* ---------- login ---------- */
+$('eye').onclick = () => { const p = $('p'); p.type = p.type === 'password' ? 'text' : 'password'; $('eye').textContent = p.type === 'password' ? 'Show' : 'Hide'; };
+$('lform').addEventListener('submit', async e => {
+  e.preventDefault(); $('lerr').textContent = ''; $('lbtn').disabled = true; $('lbtn').textContent = 'Checking…';
+  try {
+    const r = await fetch('/api/admin-login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin',
+      body: JSON.stringify({ username: $('u').value, password: $('p').value }) });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(d.error || 'Login failed.');
+    $('p').value = ''; await load(true); showApp();
+  } catch (err) { $('lerr').textContent = err.message; }
+  $('lbtn').disabled = false; $('lbtn').textContent = 'Log in';
+});
+function showApp(){ $('login').classList.add('hide'); $('app').classList.remove('hide'); start(); }
+function showLogin(){ stop(); $('app').classList.add('hide'); $('login').classList.remove('hide'); $('u').focus(); }
+$('logout').onclick = async () => { try { await fetch('/api/admin-logout', { method: 'POST', credentials: 'same-origin' }); } catch (_) {} all = []; seen = null; showLogin(); };
+
+/* ---------- data ---------- */
+async function load(firstTime){
+  const r = await fetch('/api/admin-rsvps', { credentials: 'same-origin', cache: 'no-store' });
+  if (r.status === 401) { if (!firstTime) showLogin(); throw new Error('Please log in.'); }
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.error || 'Could not load RSVPs.');
+  const ids = new Set(d.rows.map(x => x.id)), fresh = seen ? d.rows.filter(x => !seen.has(x.id)).map(x => x.id) : [];
+  seen = ids; all = d.rows; render(new Set(fresh));
+  $('upd').textContent = 'Live · updated ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  $('dot').classList.remove('off'); $('err').classList.add('hide');
+}
+async function tick(){ try { await load(false); } catch (e) { if (e.message !== 'Please log in.') { $('err').textContent = e.message; $('err').classList.remove('hide'); $('dot').classList.add('off'); } } }
+function start(){ stop(); timer = setInterval(() => { if (!document.hidden) tick(); }, 15000); }
+function stop(){ clearInterval(timer); timer = null; }
+document.addEventListener('visibilitychange', () => { if (!document.hidden && timer) tick(); });
+$('refresh').onclick = tick;
+
+/* ---------- render ---------- */
+document.querySelectorAll('.tab').forEach(t => t.onclick = () => {
+  document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x === t)); side = t.dataset.side; render(new Set());
+});
+$('q').oninput = () => render(new Set()); $('filter').onchange = () => render(new Set());
+
+const fmt = iso => new Date(iso).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+function el(tag, cls, text){ const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+function bars(box, entries){
+  box.innerHTML = ''; const max = Math.max(1, ...entries.map(e => e[1]));
+  entries.forEach(([k, v]) => { const r = el('div', 'bar'); r.append(el('span', '', k)); const t = el('span', 't'); const i = el('i'); i.style.width = (v / max * 100) + '%'; t.append(i); r.append(t, el('b', '', v)); box.append(r); });
+}
+function render(fresh){
+  $('n-bride').textContent = all.filter(r => r.side === 'bride').length;
+  $('n-groom').textContent = all.filter(r => r.side === 'groom').length;
+  const mine = all.filter(r => r.side === side), yes = mine.filter(r => r.attending), no = mine.filter(r => !r.attending);
+  const people = yes.reduce((s, r) => s + (r.guests || 0), 0);
+  $('c-resp').textContent = mine.length; $('c-resp-s').textContent = mine.length ? 'latest ' + fmt(mine[0].created_at) : 'none yet';
+  $('c-guests').textContent = people; $('c-guests-s').textContent = 'people coming';
+  $('c-yes').textContent = yes.length; $('c-no').textContent = no.length;
+  bars($('fnbars'), FUNCS.map(f => [f, yes.filter(r => (r.functions || []).includes(f)).reduce((s, r) => s + r.guests, 0)]));
+  bars($('mealbars'), [...MEALS.map(m => [m, yes.filter(r => r.meal === m).reduce((s, r) => s + r.guests, 0)]), ['Not chosen', yes.filter(r => !r.meal).reduce((s, r) => s + r.guests, 0)]]);
+
+  const q = $('q').value.trim().toLowerCase(), f = $('filter').value;
+  const list = mine.filter(r => (f === 'all' || (f === 'yes') === r.attending) &&
+    (!q || [r.name, r.phone, r.message].some(v => (v || '').toLowerCase().includes(q))));
+  const tb = $('rows'); tb.innerHTML = '';
+  list.forEach(r => {
+    const tr = el('tr', fresh.has(r.id) ? 'new' : '');
+    const td = (k, node) => { const c = el('td'); c.dataset.k = k; typeof node === 'string' ? c.textContent = node : c.append(node); tr.append(c); };
+    td('Received', el('span', 'when', fmt(r.created_at)));
+    td('Name', r.name);
+    const a = el('a', '', r.phone); a.href = 'tel:' + r.phone.replace(/[^\d+]/g, ''); td('Phone', a);
+    td('Status', el('span', 'pill ' + (r.attending ? 'yes' : 'no'), r.attending ? 'Attending' : 'Declined'));
+    td('Guests', r.attending ? String(r.guests) : '—');
+    td('Celebrations', el('span', 'fns', r.attending ? (r.functions || []).join(', ') || '—' : '—'));
+    td('Meal', r.meal || '—');
+    td('Message', el('span', 'msg', r.message || '—'));
+    tb.append(tr);
+  });
+  $('empty').classList.toggle('hide', list.length > 0);
+  $('empty').textContent = mine.length ? 'No RSVPs match your search.' : 'No RSVPs yet on this side.';
+}
+
+/* ---------- CSV ---------- */
+$('csv').onclick = () => {
+  const mine = all.filter(r => r.side === side);
+  const head = ['Received', 'Side', 'Name', 'Phone', 'Attending', 'Guests', 'Celebrations', 'Meal', 'Message'];
+  const esc = v => { v = String(v == null ? '' : v); if (/^[=@\t\r]|^[+\-](?![\d\s(])/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; };
+  const lines = [head.join(',')].concat(mine.map(r => [new Date(r.created_at).toLocaleString(), r.side, r.name, r.phone, r.attending ? 'Yes' : 'No', r.guests, (r.functions || []).join('; '), r.meal || '', r.message || ''].map(esc).join(',')));
+  const blob = new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `rsvps-${side}-side-${new Date().toISOString().slice(0, 10)}.csv`;
+  document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+};
+
+/* ---------- start: reuse an existing session if there is one ---------- */
+load(true).then(showApp).catch(() => showLogin());
+</script>
+</body>
+</html>
