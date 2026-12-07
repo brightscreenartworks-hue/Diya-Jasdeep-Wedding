@@ -95,6 +95,18 @@ td a{color:var(--green)}
 tr.new td{animation:flash 2.4s ease}
 @keyframes flash{0%{background:#fff3c9}100%{background:transparent}}
 .empty{padding:40px;text-align:center;color:var(--muted);font-style:italic;background:#fff;border:1px dashed var(--line);border-radius:12px}
+.btn.danger{background:var(--red)}.btn.danger:hover{background:#7f2f25}
+.btn.danger:disabled{background:#c9a39d}
+th.ck,td.ck{width:44px;padding-right:0}
+.ck input{width:18px;height:18px;accent-color:var(--green);cursor:pointer;vertical-align:middle}
+tr.sel td{background:#f3f6f1}
+.modal{position:fixed;inset:0;z-index:20;background:rgba(30,40,31,.55);display:grid;place-items:center;padding:20px}
+.mcard{width:min(420px,100%);background:#fff;border-radius:16px;padding:28px 26px 22px;text-align:center;box-shadow:0 30px 60px -30px rgba(0,0,0,.6)}
+.mcard h2{font-family:var(--caps);font-size:20px;color:var(--ink);letter-spacing:.04em}
+.mcard p{font-size:17px;color:#4f5c4d;margin:12px 0 4px;line-height:1.45}
+.mcard ul{list-style:none;max-height:150px;overflow:auto;margin:10px 0 0;font-size:16px;color:var(--ink)}
+.mcard .acts{display:flex;gap:10px;justify-content:center;margin-top:22px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:30;background:var(--green);color:var(--cream);font-family:var(--sans);font-size:12px;letter-spacing:.08em;padding:12px 20px;border-radius:24px;box-shadow:0 10px 30px -10px rgba(0,0,0,.4)}
 .err{background:#f8e7e4;color:var(--red);border-radius:10px;padding:12px 16px;margin-bottom:16px}
 @media (max-width:860px){
   .cards{grid-template-columns:repeat(2,1fr)}.panels{grid-template-columns:1fr}
@@ -107,6 +119,7 @@ tr.new td{animation:flash 2.4s ease}
   .msg{max-width:none}
   td .pill{justify-self:start;align-self:center}
   .hbar h1{font-size:15px}.live span.txt{display:none}
+  td.ck{grid-template-columns:96px 1fr}
 }
 </style>
 </head>
@@ -154,20 +167,33 @@ tr.new td{animation:flash 2.4s ease}
       <input id="q" type="search" placeholder="Search name, phone or message">
       <select id="filter"><option value="all">All responses</option><option value="yes">Attending</option><option value="no">Declined</option></select>
       <button class="btn ghost" id="csv" type="button">Export CSV</button>
+      <button class="btn ghost" id="pdf" type="button">Export PDF</button>
+      <button class="btn danger" id="del" type="button" disabled>Delete selected</button>
     </div>
     <table>
-      <thead><tr><th>Received</th><th>Name</th><th>Phone</th><th>Status</th><th>Guests</th><th>Celebrations</th><th>Meal</th><th>Message</th></tr></thead>
+      <thead><tr><th class="ck"><input type="checkbox" id="selall" aria-label="Select all shown"></th><th>Received</th><th>Name</th><th>Phone</th><th>Status</th><th>Guests</th><th>Celebrations</th><th>Meal</th><th>Message</th></tr></thead>
       <tbody id="rows"></tbody>
     </table>
     <p class="empty hide" id="empty">No RSVPs yet on this side.</p>
   </main>
 </div>
+<div class="modal hide" id="modal" role="dialog" aria-modal="true" aria-labelledby="mtitle">
+  <div class="mcard">
+    <h2 id="mtitle">Delete responses?</h2>
+    <p id="mtext"></p>
+    <ul id="mlist"></ul>
+    <p style="font-size:15px;color:var(--red);font-style:italic">This can't be undone.</p>
+    <div class="acts"><button class="btn ghost" id="mno" type="button">Cancel</button><button class="btn danger" id="myes" type="button">Delete</button></div>
+  </div>
+</div>
+<div class="toast hide" id="toast" role="status"></div>
 
 <script>
 const FUNCS = ['Cocktail', 'Heena Bazaar', 'Anand Karaj', 'Wedding Ceremony', 'Reception'];
 const MEALS = ['Vegetarian', 'Non-Vegetarian', 'Jain', 'Vegan'];
 const $ = id => document.getElementById(id);
-let all = [], side = 'bride', seen = null, timer = null;
+let all = [], side = 'bride', seen = null, timer = null, shown = [];
+const picked = new Set();
 
 /* ---------- login ---------- */
 $('eye').onclick = () => { const p = $('p'); p.type = p.type === 'password' ? 'text' : 'password'; $('eye').textContent = p.type === 'password' ? 'Show' : 'Hide'; };
@@ -193,7 +219,7 @@ async function load(firstTime){
   const d = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(d.error || 'Could not load RSVPs.');
   const ids = new Set(d.rows.map(x => x.id)), fresh = seen ? d.rows.filter(x => !seen.has(x.id)).map(x => x.id) : [];
-  seen = ids; all = d.rows; render(new Set(fresh));
+  seen = ids; all = d.rows; [...picked].forEach(id => { if (!ids.has(id)) picked.delete(id); }); render(new Set(fresh));
   $('upd').textContent = 'Live · updated ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
   $('dot').classList.remove('off'); $('err').classList.add('hide');
 }
@@ -205,7 +231,7 @@ $('refresh').onclick = tick;
 
 /* ---------- render ---------- */
 document.querySelectorAll('.tab').forEach(t => t.onclick = () => {
-  document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x === t)); side = t.dataset.side; render(new Set());
+  document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x === t)); side = t.dataset.side; picked.clear(); render(new Set());
 });
 $('q').oninput = () => render(new Set()); $('filter').onchange = () => render(new Set());
 
@@ -231,8 +257,11 @@ function render(fresh){
     (!q || [r.name, r.phone, r.message].some(v => (v || '').toLowerCase().includes(q))));
   const tb = $('rows'); tb.innerHTML = '';
   list.forEach(r => {
-    const tr = el('tr', fresh.has(r.id) ? 'new' : '');
-    const td = (k, node) => { const c = el('td'); c.dataset.k = k; typeof node === 'string' ? c.textContent = node : c.append(node); tr.append(c); };
+    const tr = el('tr', (fresh.has(r.id) ? 'new ' : '') + (picked.has(r.id) ? 'sel' : ''));
+    const td = (k, node) => { const c = el('td'); c.dataset.k = k; typeof node === 'string' ? c.textContent = node : c.append(node); tr.append(c); return c; };
+    const cb = el('input'); cb.type = 'checkbox'; cb.checked = picked.has(r.id); cb.setAttribute('aria-label', 'Select ' + r.name);
+    cb.onchange = () => { cb.checked ? picked.add(r.id) : picked.delete(r.id); tr.classList.toggle('sel', cb.checked); syncSel(); };
+    td('Select', cb).classList.add('ck');
     td('Received', el('span', 'when', fmt(r.created_at)));
     td('Name', r.name);
     const a = el('a', '', r.phone); a.href = 'tel:' + r.phone.replace(/[^\d+]/g, ''); td('Phone', a);
@@ -243,9 +272,44 @@ function render(fresh){
     td('Message', el('span', 'msg', r.message || '—'));
     tb.append(tr);
   });
+  shown = list; syncSel();
   $('empty').classList.toggle('hide', list.length > 0);
   $('empty').textContent = mine.length ? 'No RSVPs match your search.' : 'No RSVPs yet on this side.';
 }
+
+/* ---------- select + delete ---------- */
+function syncSel(){
+  const n = picked.size, vis = shown.filter(r => picked.has(r.id)).length;
+  $('del').disabled = n === 0; $('del').textContent = n ? `Delete selected (${n})` : 'Delete selected';
+  const sa = $('selall'); sa.checked = shown.length > 0 && vis === shown.length; sa.indeterminate = vis > 0 && vis < shown.length;
+}
+$('selall').onchange = () => { shown.forEach(r => $('selall').checked ? picked.add(r.id) : picked.delete(r.id)); render(new Set()); };
+function toast(t){ const e = $('toast'); e.textContent = t; e.classList.remove('hide'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.add('hide'), 3200); }
+function closeModal(){ $('modal').classList.add('hide'); }
+$('mno').onclick = closeModal;
+$('modal').onclick = e => { if (e.target === $('modal')) closeModal(); };
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+$('del').onclick = () => {
+  const rows = all.filter(r => picked.has(r.id)); if (!rows.length) return;
+  $('mtitle').textContent = rows.length === 1 ? 'Delete this response?' : `Delete ${rows.length} responses?`;
+  $('mtext').textContent = 'These RSVPs will be permanently removed from the admin panel:';
+  const ul = $('mlist'); ul.innerHTML = ''; rows.slice(0, 12).forEach(r => ul.append(el('li', '', r.name + ' · ' + r.phone)));
+  if (rows.length > 12) ul.append(el('li', '', `…and ${rows.length - 12} more`));
+  $('modal').classList.remove('hide'); $('mno').focus();
+};
+$('myes').onclick = async () => {
+  const ids = [...picked]; $('myes').disabled = true; $('myes').textContent = 'Deleting…';
+  try {
+    const r = await fetch('/api/admin-delete', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ids }) });
+    if (r.status === 401) { closeModal(); showLogin(); throw new Error('Please log in again.'); }
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(d.error || 'Could not delete.');
+    const gone = new Set(d.deleted || []);
+    all = all.filter(x => !gone.has(x.id)); gone.forEach(id => { picked.delete(id); seen && seen.delete(id); });
+    closeModal(); render(new Set()); toast(gone.size === 1 ? '1 response deleted' : `${gone.size} responses deleted`);
+  } catch (e) { closeModal(); $('err').textContent = e.message; $('err').classList.remove('hide'); }
+  $('myes').disabled = false; $('myes').textContent = 'Delete';
+};
 
 /* ---------- CSV ---------- */
 $('csv').onclick = () => {
@@ -256,6 +320,71 @@ $('csv').onclick = () => {
   const blob = new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `rsvps-${side}-side-${new Date().toISOString().slice(0, 10)}.csv`;
   document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+};
+
+
+/* ---------- PDF ---------- */
+function loadScript(src){ return new Promise((ok, bad) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => bad(new Error('Could not load the PDF tool. Check your internet connection.')); document.head.append(s); }); }
+function pdfReport(rows, title){
+  const mine = all.filter(r => r.side === side), yes = rows.filter(r => r.attending), no = rows.filter(r => !r.attending);
+  const people = yes.reduce((s, r) => s + (r.guests || 0), 0);
+  const box = el('div', 'rep');
+  box.innerHTML = `<style>
+    .rep{width:1080px;background:#fff;color:#2e3b2f;font-family:'Cormorant Garamond',Georgia,serif;padding:34px 40px;font-variant-numeric:lining-nums}
+    .rep .hd{display:flex;align-items:center;gap:18px;border-bottom:2px solid #38543d;padding-bottom:16px}
+    .rep .hd img{width:54px}
+    .rep h1{font-family:'Bakelony',cursive;font-weight:400;font-size:40px;color:#38543d;line-height:1.3}
+    .rep .meta{margin-left:auto;text-align:right;font-family:Montserrat,Arial,sans-serif;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:#76806f;line-height:1.9}
+    .rep .sum{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:18px 0}
+    .rep .sum div{border:1px solid #e6e1d6;border-radius:10px;padding:10px 14px}
+    .rep .sum p{font-family:Montserrat,Arial,sans-serif;font-size:9px;letter-spacing:.18em;text-transform:uppercase;color:#76806f}
+    .rep .sum b{font-size:30px;font-weight:600;color:#38543d}
+    .rep .br{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:18px;font-size:15px}
+    .rep .br div{border:1px solid #e6e1d6;border-radius:10px;padding:10px 14px}
+    .rep .br h3{font-family:Montserrat,Arial,sans-serif;font-size:9px;letter-spacing:.18em;text-transform:uppercase;color:#76806f;font-weight:500;margin-bottom:6px}
+    .rep .br span{display:inline-block;margin:2px 16px 2px 0}
+    .rep table{width:100%;border-collapse:collapse;font-size:14px}
+    .rep th{font-family:Montserrat,Arial,sans-serif;font-size:9px;letter-spacing:.14em;text-transform:uppercase;text-align:left;background:#38543d;color:#faf7f2;padding:8px 8px;font-weight:500}
+    .rep td{padding:7px 8px;border-bottom:1px solid #e6e1d6;vertical-align:top}
+    .rep tr{page-break-inside:avoid;break-inside:avoid}
+    .rep tbody tr:nth-child(even) td{background:#faf7f2}
+    .rep .y{color:#38543d;font-weight:600}.rep .n{color:#9a3b2f;font-weight:600}
+    .rep .m{font-style:italic;max-width:260px;word-wrap:break-word}
+    .rep .nw{white-space:nowrap}
+  </style>
+  <div class="hd"><img src="/images/monogram-green-ink.png"><div><h1>Diya &amp; Jasdeep</h1></div>
+    <div class="meta">RSVP responses · ${side === 'bride' ? 'Bride side' : 'Groom side'}<br>${title}<br>Exported ${new Date().toLocaleString([], { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}</div></div>
+  <div class="sum"><div><p>Responses</p><b>${rows.length}</b></div><div><p>Attending guests</p><b>${people}</b></div><div><p>Accepted</p><b>${yes.length}</b></div><div><p>Declined</p><b>${no.length}</b></div></div>
+  <div class="br"><div><h3>Guests per celebration</h3>${FUNCS.map(f => [f, yes.filter(r => (r.functions || []).includes(f)).reduce((s, r) => s + r.guests, 0)]).filter(x => x[1] || mine.some(r => (r.functions || []).includes(x[0]))).map(([k, v]) => `<span>${k}: <b>${v}</b></span>`).join('') || '—'}</div>
+    <div><h3>Meal preference (guests)</h3>${[...MEALS, ''].map(m => [m || 'Not chosen', yes.filter(r => (r.meal || '') === m).reduce((s, r) => s + r.guests, 0)]).filter(x => x[1]).map(([k, v]) => `<span>${k}: <b>${v}</b></span>`).join('') || '—'}</div></div>
+  <table><thead><tr><th>#</th><th>Received</th><th>Name</th><th>Phone</th><th>Status</th><th>Guests</th><th>Celebrations</th><th>Meal</th><th>Message</th></tr></thead><tbody></tbody></table>`;
+  const tb = box.querySelector('tbody');
+  rows.forEach((r, i) => {
+    const tr = el('tr'); const c = (t, cls) => { const d = el('td', cls || '', t); tr.append(d); };
+    c(String(i + 1)); c(fmt(r.created_at), 'nw'); c(r.name); c(r.phone, 'nw');
+    c(r.attending ? 'Attending' : 'Declined', r.attending ? 'y' : 'n'); c(r.attending ? String(r.guests) : '—');
+    c(r.attending ? (r.functions || []).join(', ') || '—' : '—'); c(r.meal || '—'); c(r.message || '—', 'm');
+    tb.append(tr);
+  });
+  if (!rows.length) { const tr = el('tr'); const d = el('td', '', 'No responses.'); d.colSpan = 9; tr.append(d); tb.append(tr); }
+  return box;
+}
+$('pdf').onclick = async () => {
+  const sel = all.filter(r => r.side === side && picked.has(r.id));
+  const rows = sel.length ? sel : shown.slice();
+  const title = sel.length ? `${sel.length} selected` : ($('filter').value === 'yes' ? 'Attending only' : $('filter').value === 'no' ? 'Declined only' : 'All responses') + ($('q').value.trim() ? ` · search “${$('q').value.trim()}”` : '');
+  const b = $('pdf'); b.disabled = true; b.textContent = 'Preparing…';
+  try {
+    if (!window.html2pdf) await loadScript('https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js');
+    await document.fonts.ready;
+    await html2pdf().set({
+      margin: [8, 8, 10, 8], filename: `rsvps-${side}-side-${new Date().toISOString().slice(0, 10)}.pdf`,
+      image: { type: 'jpeg', quality: 0.95 }, html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff' },
+      jsPDF: { unit: 'mm', format: 'a4', orientation: 'landscape' }, pagebreak: { mode: ['css', 'legacy'], avoid: 'tr' }
+    }).from(pdfReport(rows, title)).save();
+    toast('PDF downloaded');
+  } catch (e) { $('err').textContent = e.message || 'Could not create the PDF.'; $('err').classList.remove('hide'); }
+  b.disabled = false; b.textContent = 'Export PDF';
 };
 
 /* ---------- start: reuse an existing session if there is one ---------- */
