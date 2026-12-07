@@ -95,17 +95,6 @@ td a{color:var(--green)}
 tr.new td{animation:flash 2.4s ease}
 @keyframes flash{0%{background:#fff3c9}100%{background:transparent}}
 .empty{padding:40px;text-align:center;color:var(--muted);font-style:italic;background:#fff;border:1px dashed var(--line);border-radius:12px}
-.btn.danger{background:var(--red)}.btn.danger:hover{background:#7f2f25}
-.btn.danger:disabled{background:#c9a39d}
-th.ck,td.ck{width:44px;padding-right:0}
-.ck input{width:18px;height:18px;accent-color:var(--green);cursor:pointer;vertical-align:middle}
-tr.sel td{background:#f3f6f1}
-.modal{position:fixed;inset:0;z-index:20;background:rgba(30,40,31,.55);display:grid;place-items:center;padding:20px}
-.mcard{width:min(420px,100%);background:#fff;border-radius:16px;padding:28px 26px 22px;text-align:center;box-shadow:0 30px 60px -30px rgba(0,0,0,.6)}
-.mcard h2{font-family:var(--caps);font-size:20px;color:var(--ink);letter-spacing:.04em}
-.mcard p{font-size:17px;color:#4f5c4d;margin:12px 0 4px;line-height:1.45}
-.mcard ul{list-style:none;max-height:150px;overflow:auto;margin:10px 0 0;font-size:16px;color:var(--ink)}
-.mcard .acts{display:flex;gap:10px;justify-content:center;margin-top:22px}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:30;background:var(--green);color:var(--cream);font-family:var(--sans);font-size:12px;letter-spacing:.08em;padding:12px 20px;border-radius:24px;box-shadow:0 10px 30px -10px rgba(0,0,0,.4)}
 .err{background:#f8e7e4;color:var(--red);border-radius:10px;padding:12px 16px;margin-bottom:16px}
 @media (max-width:860px){
@@ -119,7 +108,6 @@ tr.sel td{background:#f3f6f1}
   .msg{max-width:none}
   td .pill{justify-self:start;align-self:center}
   .hbar h1{font-size:15px}.live span.txt{display:none}
-  td.ck{grid-template-columns:96px 1fr}
 }
 </style>
 </head>
@@ -168,23 +156,13 @@ tr.sel td{background:#f3f6f1}
       <select id="filter"><option value="all">All responses</option><option value="yes">Attending</option><option value="no">Declined</option></select>
       <button class="btn ghost" id="csv" type="button">Export CSV</button>
       <button class="btn ghost" id="pdf" type="button">Export PDF</button>
-      <button class="btn danger" id="del" type="button" disabled>Delete selected</button>
     </div>
     <table>
-      <thead><tr><th class="ck"></th><th>Received</th><th>Name</th><th>Phone</th><th>Status</th><th>Guests</th><th>Celebrations</th><th>Meal</th><th>Message</th></tr></thead>
+      <thead><tr><th>Received</th><th>Name</th><th>Phone</th><th>Status</th><th>Guests</th><th>Celebrations</th><th>Meal</th><th>Message</th></tr></thead>
       <tbody id="rows"></tbody>
     </table>
     <p class="empty hide" id="empty">No RSVPs yet on this side.</p>
   </main>
-</div>
-<div class="modal hide" id="modal" role="dialog" aria-modal="true" aria-labelledby="mtitle">
-  <div class="mcard">
-    <h2 id="mtitle">Delete responses?</h2>
-    <p id="mtext"></p>
-    <ul id="mlist"></ul>
-    <p style="font-size:15px;color:var(--red);font-style:italic">This can't be undone.</p>
-    <div class="acts"><button class="btn ghost" id="mno" type="button">Cancel</button><button class="btn danger" id="myes" type="button">Delete</button></div>
-  </div>
 </div>
 <div class="toast hide" id="toast" role="status"></div>
 
@@ -193,7 +171,6 @@ const FUNCS = ['Cocktail', 'Heena Bazaar', 'Anand Karaj', 'Wedding Ceremony', 'R
 const MEALS = ['Vegetarian', 'Non-Vegetarian', 'Jain', 'Vegan'];
 const $ = id => document.getElementById(id);
 let all = [], side = 'bride', seen = null, timer = null, shown = [];
-const picked = new Set();
 
 /* ---------- login ---------- */
 $('eye').onclick = () => { const p = $('p'); p.type = p.type === 'password' ? 'text' : 'password'; $('eye').textContent = p.type === 'password' ? 'Show' : 'Hide'; };
@@ -219,7 +196,7 @@ async function load(firstTime){
   const d = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(d.error || 'Could not load RSVPs.');
   const ids = new Set(d.rows.map(x => x.id)), fresh = seen ? d.rows.filter(x => !seen.has(x.id)).map(x => x.id) : [];
-  seen = ids; all = d.rows; [...picked].forEach(id => { if (!ids.has(id)) picked.delete(id); }); render(new Set(fresh));
+  seen = ids; all = d.rows; render(new Set(fresh));
   $('upd').textContent = 'Live · updated ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
   $('dot').classList.remove('off'); $('err').classList.add('hide');
 }
@@ -231,7 +208,7 @@ $('refresh').onclick = tick;
 
 /* ---------- render ---------- */
 document.querySelectorAll('.tab').forEach(t => t.onclick = () => {
-  document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x === t)); side = t.dataset.side; picked.clear(); render(new Set());
+  document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x === t)); side = t.dataset.side; render(new Set());
 });
 $('q').oninput = () => render(new Set()); $('filter').onchange = () => render(new Set());
 
@@ -257,11 +234,8 @@ function render(fresh){
     (!q || [r.name, r.phone, r.message].some(v => (v || '').toLowerCase().includes(q))));
   const tb = $('rows'); tb.innerHTML = '';
   list.forEach(r => {
-    const tr = el('tr', (fresh.has(r.id) ? 'new ' : '') + (picked.has(r.id) ? 'sel' : ''));
+    const tr = el('tr', fresh.has(r.id) ? 'new' : '');
     const td = (k, node) => { const c = el('td'); c.dataset.k = k; typeof node === 'string' ? c.textContent = node : c.append(node); tr.append(c); return c; };
-    const cb = el('input'); cb.type = 'checkbox'; cb.checked = picked.has(r.id); cb.setAttribute('aria-label', 'Select ' + r.name);
-    cb.onchange = () => { cb.checked ? picked.add(r.id) : picked.delete(r.id); tr.classList.toggle('sel', cb.checked); syncSel(); };
-    td('Select', cb).classList.add('ck');
     td('Received', el('span', 'when', fmt(r.created_at)));
     td('Name', r.name);
     const a = el('a', '', r.phone); a.href = 'tel:' + r.phone.replace(/[^\d+]/g, ''); td('Phone', a);
@@ -272,42 +246,12 @@ function render(fresh){
     td('Message', el('span', 'msg', r.message || '—'));
     tb.append(tr);
   });
-  shown = list; syncSel();
+  shown = list;
   $('empty').classList.toggle('hide', list.length > 0);
   $('empty').textContent = mine.length ? 'No RSVPs match your search.' : 'No RSVPs yet on this side.';
 }
 
-/* ---------- select + delete ---------- */
-function syncSel(){
-  const n = picked.size;
-  $('del').disabled = n === 0; $('del').textContent = n ? `Delete selected (${n})` : 'Delete selected';
-}
 function toast(t){ const e = $('toast'); e.textContent = t; e.classList.remove('hide'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.add('hide'), 3200); }
-function closeModal(){ $('modal').classList.add('hide'); }
-$('mno').onclick = closeModal;
-$('modal').onclick = e => { if (e.target === $('modal')) closeModal(); };
-document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
-$('del').onclick = () => {
-  const rows = all.filter(r => picked.has(r.id)); if (!rows.length) return;
-  $('mtitle').textContent = rows.length === 1 ? 'Delete this response?' : `Delete ${rows.length} responses?`;
-  $('mtext').textContent = 'These RSVPs will be permanently removed from the admin panel:';
-  const ul = $('mlist'); ul.innerHTML = ''; rows.slice(0, 12).forEach(r => ul.append(el('li', '', r.name + ' · ' + r.phone)));
-  if (rows.length > 12) ul.append(el('li', '', `…and ${rows.length - 12} more`));
-  $('modal').classList.remove('hide'); $('mno').focus();
-};
-$('myes').onclick = async () => {
-  const ids = [...picked]; $('myes').disabled = true; $('myes').textContent = 'Deleting…';
-  try {
-    const r = await fetch('/api/admin-delete', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ids }) });
-    if (r.status === 401) { closeModal(); showLogin(); throw new Error('Please log in again.'); }
-    const d = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(d.error || 'Could not delete.');
-    const gone = new Set(d.deleted || []);
-    all = all.filter(x => !gone.has(x.id)); gone.forEach(id => { picked.delete(id); seen && seen.delete(id); });
-    closeModal(); render(new Set()); toast(gone.size === 1 ? '1 response deleted' : `${gone.size} responses deleted`);
-  } catch (e) { closeModal(); $('err').textContent = e.message; $('err').classList.remove('hide'); }
-  $('myes').disabled = false; $('myes').textContent = 'Delete';
-};
 
 /* ---------- CSV ---------- */
 $('csv').onclick = () => {
@@ -368,9 +312,8 @@ function pdfReport(rows, title){
   return box;
 }
 $('pdf').onclick = async () => {
-  const sel = all.filter(r => r.side === side && picked.has(r.id));
-  const rows = sel.length ? sel : shown.slice();
-  const title = sel.length ? `${sel.length} selected` : ($('filter').value === 'yes' ? 'Attending only' : $('filter').value === 'no' ? 'Declined only' : 'All responses') + ($('q').value.trim() ? ` · search “${$('q').value.trim()}”` : '');
+  const rows = shown.slice();
+  const title = ($('filter').value === 'yes' ? 'Attending only' : $('filter').value === 'no' ? 'Declined only' : 'All responses') + ($('q').value.trim() ? ` · search “${$('q').value.trim()}”` : '');
   const b = $('pdf'); b.disabled = true; b.textContent = 'Preparing…';
   try {
     if (!window.html2pdf) await loadScript('https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js');
