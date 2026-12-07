@@ -171,7 +171,7 @@ tr.sel td{background:#f3f6f1}
       <button class="btn danger" id="del" type="button" disabled>Delete selected</button>
     </div>
     <table>
-      <thead><tr><th class="ck"><input type="checkbox" id="selall" aria-label="Select all shown"></th><th>Received</th><th>Name</th><th>Phone</th><th>Status</th><th>Guests</th><th>Celebrations</th><th>Meal</th><th>Message</th></tr></thead>
+      <thead><tr><th class="ck"></th><th>Received</th><th>Name</th><th>Phone</th><th>Status</th><th>Guests</th><th>Celebrations</th><th>Meal</th><th>Message</th></tr></thead>
       <tbody id="rows"></tbody>
     </table>
     <p class="empty hide" id="empty">No RSVPs yet on this side.</p>
@@ -279,11 +279,9 @@ function render(fresh){
 
 /* ---------- select + delete ---------- */
 function syncSel(){
-  const n = picked.size, vis = shown.filter(r => picked.has(r.id)).length;
+  const n = picked.size;
   $('del').disabled = n === 0; $('del').textContent = n ? `Delete selected (${n})` : 'Delete selected';
-  const sa = $('selall'); sa.checked = shown.length > 0 && vis === shown.length; sa.indeterminate = vis > 0 && vis < shown.length;
 }
-$('selall').onchange = () => { shown.forEach(r => $('selall').checked ? picked.add(r.id) : picked.delete(r.id)); render(new Set()); };
 function toast(t){ const e = $('toast'); e.textContent = t; e.classList.remove('hide'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.add('hide'), 3200); }
 function closeModal(){ $('modal').classList.add('hide'); }
 $('mno').onclick = closeModal;
