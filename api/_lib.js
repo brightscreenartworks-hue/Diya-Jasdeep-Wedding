@@ -36,6 +36,11 @@ function supabase() {
       const r = await fetch(`${url}/rest/v1/${table}?${query}`, { headers });
       if (!r.ok) throw new Error('Read failed: ' + r.status + ' ' + (await r.text()).slice(0, 200));
       return r.json();
+    },
+    async remove(table, query) {
+      const r = await fetch(`${url}/rest/v1/${table}?${query}`, { method: 'DELETE', headers: { ...headers, Prefer: 'return=representation' } });
+      if (!r.ok) throw new Error('Delete failed: ' + r.status + ' ' + (await r.text()).slice(0, 200));
+      return r.json();
     }
   };
 }
